@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_BASE_URL } from '../../../core/config/api.config';
-import { QueuePreview, Rating, ReviewResult, SessionSummary, StartedSession, StudyMode } from '../../../core/http/api.models';
+import { QueuePreview, Rating, ResumableSession, ReviewResult, SessionSummary, StartedSession, StudyMode } from '../../../core/http/api.models';
 
 export interface StudyFilter { mode: StudyMode; groupId?: string; deckIds?: string[]; sizePreset?: 'SHORT' | 'MEDIUM' | 'GOOD' | 'IDEAL'; }
 
@@ -20,4 +20,6 @@ export class StudyService {
   }
   finish(id: string) { return this.http.post<SessionSummary>(`${API_BASE_URL}/study/sessions/${id}/finish`, {}); }
   get(id: string) { return this.http.get<SessionSummary>(`${API_BASE_URL}/study/sessions/${id}`); }
+  active() { return this.http.get<ResumableSession>(`${API_BASE_URL}/study/sessions/active`); }
+  resume(id: string) { return this.http.get<ResumableSession>(`${API_BASE_URL}/study/sessions/${id}/resume`); }
 }

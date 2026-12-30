@@ -3,35 +3,37 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
 import { API_BASE_URL } from '../config/api.config';
 import { AuthResponse, User } from '../http/api.models';
-import { LOCAL_ACCESS_KEY, localAccessEnabled } from './local-access';
+import { DEMO_USER, DemoModeService } from '../demo/demo-mode.service';
 
 export const SKIP_AUTH_REFRESH = new HttpContextToken<boolean>(() => false);
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  readonly user = signal<User | null>(localAccessEnabled() ? this.localUser() : null);
+  private readonly demo = inject(DemoModeService);
+  readonly user = signal<User | null>(null);
   private accessToken: string | null = null;
   private refreshRequest: Observable<boolean> | null = null;
 
   token(): string | null { return this.accessToken; }
-  isLocalAccess(): boolean { return localAccessEnabled(); }
-  enterLocal(): void { sessionStorage.setItem(LOCAL_ACCESS_KEY, '1'); this.user.set(this.localUser()); }
-  private localUser(): User { return { id: 'local', name: 'Estudante', email: 'local@studyflow.test', timezone: 'America/Sao_Paulo', dailyNewLimit: 20, dailyReviewLimit: 100, desiredRetention: 0.9, createdAt: '', updatedAt: '' }; }
 
   login(email: string, password: string): Observable<AuthResponse> {
+    this.demo.disable();
     return this.http.post<AuthResponse>(`${API_BASE_URL}/auth/login`, { email, password }, { withCredentials: true }).pipe(tap(result => this.accept(result)));
   }
 
   register(name: string, email: string, password: string, timezone: string): Observable<AuthResponse> {
+    this.demo.disable();
     return this.http.post<AuthResponse>(`${API_BASE_URL}/auth/register`, { name, email, password, timezone }, { withCredentials: true }).pipe(tap(result => this.accept(result)));
   }
 
   ensureSession(): Observable<boolean> {
-    return this.accessToken || this.isLocalAccess() ? of(true) : this.refresh();
+    if (this.demo.enabled()) { this.user.set(this.user() || DEMO_USER); return of(true); }
+    return this.accessToken ? of(true) : this.refresh();
   }
 
   refresh(): Observable<boolean> {
+    if (this.demo.enabled()) { this.user.set(this.user() || DEMO_USER); return of(true); }
     if (!this.refreshRequest) {
       this.refreshRequest = this.http.post<AuthResponse>(`${API_BASE_URL}/auth/refresh`, {}, {
         withCredentials: true, context: new HttpContext().set(SKIP_AUTH_REFRESH, true),
@@ -46,7 +48,7 @@ export class AuthService {
   }
 
   logout(): Observable<void> {
-    if (this.isLocalAccess()) { sessionStorage.removeItem(LOCAL_ACCESS_KEY); this.clear(); return of(void 0); }
+    if (this.demo.enabled()) { this.demo.disable(); this.clear(); return of(undefined); }
     return this.http.post<void>(`${API_BASE_URL}/auth/logout`, {}, {
       withCredentials: true, headers: { 'X-Requested-With': 'XMLHttpRequest' },
       context: new HttpContext().set(SKIP_AUTH_REFRESH, true),
@@ -67,4 +69,6 @@ export class AuthService {
   }
 
   clear(): void { this.accessToken = null; this.user.set(null); }
+
+  enterDemo(): void { this.accessToken = null; this.demo.enable(); this.user.set(DEMO_USER); }
 }

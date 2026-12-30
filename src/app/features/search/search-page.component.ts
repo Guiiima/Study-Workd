@@ -15,7 +15,7 @@ import { SearchResult } from '../../core/http/api.models';
       <h2 class="section-title">Decks</h2><div class="list">@for (item of result.decks; track item.id) { <a class="panel" [routerLink]="['/decks', item.id]">{{ item.name }} · {{ item.groupName }}</a> } @if (!result.decks.length) { <p class="muted">Nenhum deck encontrado.</p> }</div>
       <h2 class="section-title">Flashcards</h2><div class="list">@for (item of result.cards.items; track item.id) { <a class="panel" [routerLink]="['/flashcards', item.id, 'edit']">{{ item.front }} <span class="muted">· {{ item.deckName }}</span></a> } @if (!result.cards.items.length) { <p class="muted">Nenhum flashcard encontrado.</p> }</div>
       @if (result.cards.hasNext) { <button class="button secondary more" (click)="next()">Mais flashcards</button> }
-    }`, styles: [`.section-title { margin: 30px 0 15px; } .more { margin-top: 16px; }`],
+    }`, styles: [`.section-title { margin: 32px 0 16px; } .list > a.panel { display: block; color: #2b1a50; font-weight: 650; transition: border-color .18s, background .18s; } .list > a.panel:hover { border-color: #bca9e9; background: #fcfaff; text-decoration: none; } .more { margin-top: 16px; }`],
 })
 export class SearchPageComponent {
   private route = inject(ActivatedRoute); private http = inject(HttpClient);

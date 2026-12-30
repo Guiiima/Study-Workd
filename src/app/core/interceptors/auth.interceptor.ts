@@ -15,7 +15,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     setHeaders: token ? { Authorization: `Bearer ${token}` } : {},
   });
   return next(prepared).pipe(catchError(error => {
-    if (auth.isLocalAccess() || !(error instanceof HttpErrorResponse) || error.status !== 401 || request.context.get(SKIP_AUTH_REFRESH) || request.url.includes('/auth/')) {
+    if (!(error instanceof HttpErrorResponse) || error.status !== 401 || request.context.get(SKIP_AUTH_REFRESH) || request.url.includes('/auth/')) {
       return throwError(() => error);
     }
     return auth.refresh().pipe(switchMap(ok => {

@@ -1,10 +1,11 @@
-import { Component, isDevMode, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MascotComponent } from '../../shared/ui/mascot/mascot.component';
 import { IconComponent } from '../../shared/ui/icon/icon.component';
 import { AuthService } from './auth.service';
 import { apiError } from '../http/api-error';
+import { DemoModeService } from '../demo/demo-mode.service';
 
 @Component({
   selector: 'app-auth-page',
@@ -43,10 +44,7 @@ import { apiError } from '../http/api-error';
           </form>
           <div class="divider"><span>{{ registerMode ? 'Já tem uma conta?' : 'Ainda não tem uma conta?' }}</span></div>
           <a class="register-action" [routerLink]="registerMode ? '/login' : '/register'"><app-icon [name]="registerMode ? 'login' : 'user-plus'" />{{ registerMode ? 'Entrar na minha conta' : 'Cadastrar-se gratuitamente' }}</a>
-          @if (development) {
-            <div class="divider"><span>Quer apenas explorar?</span></div>
-            <button type="button" class="local-action" (click)="enterLocal()"><app-icon name="play" />Acessar sem conta (local)</button>
-          }
+          @if (demo.available) { <div class="divider"><span>Prévia local</span></div><button type="button" class="register-action demo-action" (click)="enterDemo()"><app-icon name="play" /> Explorar dados de demonstração</button> }
         </div>
       </section>
     </main>
@@ -90,12 +88,13 @@ import { apiError } from '../http/api-error';
     .form-options label { display: flex; align-items: center; gap: 8px; }
     .form-options input { accent-color: #6534cc; width: 18px; height: 18px; }
     .forgot { color: #6c3bc9; cursor: help; }
-    .primary-action, .register-action, .local-action { width: 100%; min-height: 53px; display: flex; justify-content: center; align-items: center; gap: 10px; border-radius: 12px; font-weight: 750; border: 0; }
+    .primary-action, .register-action { width: 100%; min-height: 53px; display: flex; justify-content: center; align-items: center; gap: 10px; border-radius: 12px; font-weight: 750; border: 0; }
     .primary-action { color: white; background: linear-gradient(100deg, #9245ef, #622bd0); box-shadow: 0 7px 14px #7136db22; font-size: 17px; }
     .primary-action:hover:not(:disabled) { background: linear-gradient(100deg, #7830db, #4b1db2); } .primary-action:disabled { opacity: .55; cursor: not-allowed; }
     .register-action { color: #4922b4; border: 1px solid #b49fe9; background: white; text-decoration: none; }
     .register-action:hover { background: #f8f5ff; text-decoration: none; }
-    .local-action { background: #eceafd; color: #25145d; } .local-action:hover { background: #dcd5fb; } .primary-action:focus-visible, .register-action:focus-visible, .local-action:focus-visible { outline: 3px solid #a78ae9; outline-offset: 3px; }
+    .demo-action { cursor: pointer; background: #f1edfc; border-color: #e4ddf5; }
+    .primary-action:focus-visible, .register-action:focus-visible { outline: 3px solid #a78ae9; outline-offset: 3px; }
     .divider { display: flex; align-items: center; gap: 12px; color: #4f4b67; font-size: 14px; white-space: nowrap; margin: 22px 0 18px; }
     .divider::before, .divider::after { content: ''; height: 1px; flex: 1; background: #e2dfef; }
     @media (max-width: 1450px) and (min-width: 901px) { .intro-mascot { width: min(22vw, 320px); right: 9%; top: 29%; } .intro-content { max-width: 300px; } .intro-content h1 { font-size: clamp(39px, 3.1vw, 44px); } .intro-copy { max-width: 280px; } .auth-side { padding: 22px 24px 22px 105px; margin-left: -65px; } }
@@ -108,10 +107,10 @@ import { apiError } from '../http/api-error';
 export class AuthPageComponent {
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
+  readonly demo = inject(DemoModeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   readonly registerMode = this.route.snapshot.routeConfig?.path === 'register';
-  readonly development = isDevMode();
   readonly loading = signal(false);
   readonly error = signal('');
   readonly showPassword = signal(false);
@@ -133,5 +132,5 @@ export class AuthPageComponent {
       error: err => { this.error.set(apiError(err)); this.loading.set(false); },
     });
   }
-  enterLocal() { this.auth.enterLocal(); void this.router.navigateByUrl('/dashboard'); }
+  enterDemo() { this.auth.enterDemo(); void this.router.navigateByUrl('/dashboard'); }
 }

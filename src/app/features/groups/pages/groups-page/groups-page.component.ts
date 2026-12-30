@@ -4,17 +4,19 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiError } from '../../../../core/http/api-error';
 import { Group, GroupDetail, GroupInput } from '../../../../core/http/api.models';
 import { GroupsService } from '../../data-access/groups.service';
-import { MascotComponent } from '../../../../shared/ui/mascot/mascot.component';
+import { EmptyVisualComponent } from '../../../../shared/ui/empty-visual/empty-visual.component';
+import { LibraryTabsComponent } from '../../../../shared/ui/library-tabs/library-tabs.component';
 
 @Component({
-  selector: 'app-groups-page', imports: [ReactiveFormsModule, RouterLink, MascotComponent],
+  selector: 'app-groups-page', imports: [ReactiveFormsModule, RouterLink, EmptyVisualComponent, LibraryTabsComponent],
   template: `
-    <div class="page-heading"><div><p class="eyebrow">Organização</p><h1>Grupos</h1><p>Reúna seus decks por assunto ou objetivo.</p></div><button class="button" (click)="openCreate()">+ Novo grupo</button></div>
+    <app-library-tabs />
+    <div class="page-heading"><div><p class="eyebrow">Biblioteca</p><h1>Disciplinas</h1><p>Comece por uma matéria ou área de estudo. Dentro dela, organize seus decks.</p></div><button class="button" (click)="openCreate()">+ Nova disciplina</button></div>
     @if (error()) { <p class="feedback error" role="alert">{{ error() }} <button class="button small secondary" (click)="load()">Tentar novamente</button></p> }
     @if (success()) { <p class="feedback" role="status">{{ success() }}</p> }
     @if (editing()) {
       <form class="panel editor" [formGroup]="form" (ngSubmit)="save()">
-        <h2>{{ editing() === 'new' ? 'Novo grupo' : 'Editar grupo' }}</h2>
+        <h2>{{ editing() === 'new' ? 'Nova disciplina' : 'Editar disciplina' }}</h2>
         <label class="field">Nome<input formControlName="name" maxlength="120" required /></label>
         <label class="field">Descrição<textarea formControlName="description" maxlength="2000"></textarea></label>
         <div class="grid two"><label class="field">Cor<input formControlName="color" type="color" /></label><label class="field">Ícone (opcional)<input formControlName="icon" maxlength="32" /></label></div>
@@ -22,15 +24,26 @@ import { MascotComponent } from '../../../../shared/ui/mascot/mascot.component';
       </form>
     }
     @if (loading()) { <p class="panel">Carregando grupos...</p> }
-    @else if (!error() && !groups().length) { <div class="panel empty"><app-mascot [size]="115" mood="empty" [decorative]="true" /><h2>Comece com um grupo</h2><p>Organize suas matérias e depois crie decks e flashcards.</p><button class="button" (click)="openCreate()">Criar primeiro grupo</button></div> }
+    @else if (!error() && !groups().length) { <div class="panel empty"><app-empty-visual /><h2>Comece com uma disciplina</h2><p>Por exemplo: Matemática. Depois crie um deck para cada assunto.</p><button class="button" (click)="openCreate()">Criar primeira disciplina</button></div> }
     <div class="grid">@for (group of groups(); track group.id) {
       <article class="panel group-card"><span class="group-icon" [style.background]="group.color">{{ group.icon || '▦' }}</span><h2><a [routerLink]="['/groups', group.id]">{{ group.name }}</a></h2><p class="muted">{{ group.description || 'Sem descrição' }}</p><p>{{ group.deckCount }} decks · {{ group.cardCount }} cards · {{ group.dueCount }} pendentes</p><div class="progress"><span [style.width.%]="group.masteryPercent"></span></div><small class="muted">{{ group.masteryPercent }}% aprendido</small><div class="row-actions"><a class="button small secondary" [routerLink]="['/groups', group.id]">Ver decks</a><button class="button small secondary" (click)="openEdit(group)">Editar</button><button class="button small danger" (click)="remove(group)">Excluir</button></div></article>
     }</div>
   `,
-  styles: [`.editor { margin-bottom: 20px; max-width: 650px; } .group-card { display: flex; flex-direction: column; } .group-card h2 { margin: 15px 0 7px; } .group-card p { margin-bottom: 10px; } .group-card .row-actions { margin-top: auto; padding-top: 20px; } .group-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px; color: white; font-size: 1.4rem; }`],
+  styles: [`
+    .editor { margin-bottom: 24px; max-width: 700px; border-top: 3px solid #6a39d6; }
+    .group-card { display: flex; flex-direction: column; min-height: 268px; transition: transform .18s, box-shadow .18s; }
+    .group-card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px #25134414; }
+    .group-card h2 { margin: 17px 0 8px; }
+    .group-card h2 a { color: #24143f; }
+    .group-card p { margin-bottom: 9px; }
+    .group-card .row-actions { margin-top: auto; padding-top: 22px; }
+    .group-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; color: white; font-size: 1.4rem; }
+    @media (prefers-reduced-motion: reduce) { .group-card { transition: none; } }
+  `],
 })
 export class GroupsPageComponent {
   protected service = inject(GroupsService);
+  private router = inject(Router);
   private fb = inject(FormBuilder);
   readonly groups = signal<Group[]>([]);
   readonly loading = signal(true);
@@ -48,7 +61,7 @@ export class GroupsPageComponent {
     const input: GroupInput = { name: value.name.trim(), description: value.description.trim() || null, color: value.color, icon: value.icon.trim() || null, sortOrder: null };
     this.saving.set(true); this.error.set('');
     const action = this.editing() === 'new' ? this.service.create(input) : this.service.update(this.editing()!, input);
-    action.subscribe({ next: () => { this.editing.set(null); this.saving.set(false); this.success.set('Grupo salvo com sucesso.'); this.load(); }, error: e => { this.error.set(apiError(e)); this.saving.set(false); } });
+    action.subscribe({ next: group => { const created = this.editing() === 'new'; this.editing.set(null); this.saving.set(false); if (created) void this.router.navigate(['/groups', group.id]); else { this.success.set('Disciplina salva com sucesso.'); this.load(); } }, error: e => { this.error.set(apiError(e)); this.saving.set(false); } });
   }
   remove(group: Group) {
     if (!window.confirm(`Excluir o grupo “${group.name}” e seus decks e cards?`)) return;
@@ -57,18 +70,19 @@ export class GroupsPageComponent {
 }
 
 @Component({
-  selector: 'app-group-detail', imports: [RouterLink],
+  selector: 'app-group-detail', imports: [RouterLink, EmptyVisualComponent, LibraryTabsComponent],
   template: `
-    <div class="page-heading"><div><a routerLink="/groups">← Grupos</a><h1>{{ group()?.name || 'Grupo' }}</h1><p>{{ group()?.description || 'Decks deste grupo' }}</p></div><a class="button" [routerLink]="['/decks']" [queryParams]="{ groupId: id }">+ Novo deck</a></div>
+    <app-library-tabs />
+    <div class="page-heading"><div><a routerLink="/groups">← Disciplinas</a><h1>{{ group()?.name || 'Disciplina' }}</h1><p>{{ group()?.description || 'Decks desta disciplina' }}</p></div><a class="button" routerLink="/decks" [queryParams]="{ groupId: id, create: 1 }">+ Novo deck</a></div>
     @if (loading()) { <p class="panel">Carregando grupo...</p> }
     @if (error()) { <p class="feedback error" role="alert">{{ error() }} <button class="button small secondary" (click)="load()">Tentar novamente</button></p> }
     @if (group(); as item) {
       <div class="grid"><div class="panel"><span class="muted">Decks</span><p class="metric">{{ item.deckCount }}</p></div><div class="panel"><span class="muted">Cards</span><p class="metric">{{ item.cardCount }}</p></div><div class="panel"><span class="muted">Domínio</span><p class="metric">{{ item.masteryPercent }}%</p></div></div>
       <h2 class="section-title">Decks</h2>
-      @if (!item.decks.length) { <div class="panel empty"><h2>Nenhum deck ainda</h2><p>Crie um deck para adicionar seus flashcards.</p><a class="button" routerLink="/decks" [queryParams]="{ groupId: id }">Criar deck</a></div> }
+      @if (!item.decks.length) { <div class="panel empty"><app-empty-visual /><h2>Nenhum deck ainda</h2><p>Crie um deck para adicionar seus flashcards.</p><a class="button" routerLink="/decks" [queryParams]="{ groupId: id, create: 1 }">Criar deck</a></div> }
       <div class="grid">@for (deck of item.decks; track deck.id) { <a class="panel" [routerLink]="['/decks', deck.id]"><h3>{{ deck.name }}</h3><p class="muted">{{ deck.totalCards }} cards · {{ deck.dueCount }} pendentes</p><div class="progress"><span [style.width.%]="deck.masteryPercent"></span></div>{{ deck.masteryPercent }}% aprendido</a> }</div>
     }
-  `, styles: [`.section-title { margin: 30px 0 16px; }`],
+  `, styles: [`.section-title { margin: 32px 0 16px; } .grid > a.panel { color: #251542; transition: border-color .18s, transform .18s; } .grid > a.panel:hover { border-color: #bdace8; transform: translateY(-2px); text-decoration: none; } .grid > a.panel h3 { font-size: 1.15rem; }`],
 })
 export class GroupDetailComponent {
   private route = inject(ActivatedRoute); private service = inject(GroupsService);

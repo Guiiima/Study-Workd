@@ -16,7 +16,7 @@ import { apiError } from '../../core/http/api-error';
       <label class="field">Revisões por dia<input type="number" formControlName="dailyReviewLimit" min="1" max="2000" required /></label>
       <label class="field">Retenção desejada (0,70 a 0,99)<input type="number" formControlName="desiredRetention" min="0.70" max="0.99" step="0.01" required /></label>
       <button class="button" [disabled]="form.invalid || saving()">{{ saving() ? 'Salvando...' : 'Salvar alterações' }}</button>
-    </form> }`, styles: [`.editor { max-width: 670px; } .editor h2:not(:first-child) { margin-top: 28px; }`],
+    </form> }`, styles: [`.editor { max-width: 760px; border-top: 3px solid #6a39d6; } .editor h2 { margin-bottom: 16px; } .editor h2:not(:first-child) { margin-top: 30px; padding-top: 25px; border-top: 1px solid #eeeaf5; } .editor > .muted { margin-bottom: 23px; }`],
 })
 export class ProfilePageComponent {
   readonly auth = inject(AuthService); private fb = inject(FormBuilder);
