@@ -30,11 +30,11 @@ Resposta JSON para ambos:
 
 **Atenção à idempotência:** o frontend usa `idempotencyKey` nas avaliações. Ao retomar uma sessão após uma falha de rede, o servidor precisa devolver `nextIndex` coerente com as avaliações efetivamente gravadas para evitar avaliação duplicada.
 
-## 2. Criação em lote com reenvio seguro
+## 2. Criação em lote: integração no frontend e reenvio seguro
 
-A interface de criação em lote já funciona por até 100 chamadas sequenciais ao endpoint atual de criação de card. Uma falha interrompe o envio e conserva as linhas restantes. Se a resposta da última requisição se perder depois de o servidor gravá-la, reenviar essa linha pode duplicar o card.
+A API **já oferece** `POST /api/v1/decks/{deckId}/cards/batch`, com `{ "cards": [CreateCardRequest, ...] }`, limite de 100 cards e resposta `{ "createdCount": number, "items": [CardSummaryResponse, ...] }`. A interface de criação em lote ainda envia até 100 chamadas sequenciais ao endpoint individual. O próximo ajuste é **no frontend**: utilizar o endpoint existente.
 
-Para resolver, criar `POST /api/v1/decks/{deckId}/cards/bulk` (ou aceitar chave de idempotência na criação individual). Proposta de payload: `{ "cards": [CardInput, ...], "idempotencyKey": "uuid" }`. A resposta deve informar os cards criados e permitir repetir a mesma chave sem duplicação. Validar o limite do lote e a propriedade do deck no servidor. Quando esse contrato estiver definido, substituir no frontend o envio sequencial de `BulkCardsPageComponent`.
+O backend ainda não oferece uma chave de idempotência para esse lote. Se a resposta se perder depois da gravação, reenviar pode duplicar os cards. Para reenvio seguro, avaliar suporte a `idempotencyKey` no endpoint `/batch`. O backend já valida o limite do lote e a propriedade do deck.
 
 ## Verificação sugerida
 
